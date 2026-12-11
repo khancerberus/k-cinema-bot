@@ -37,6 +37,20 @@ import { ChannelModule } from './channel/channel.module';
           acquire: 30000, // Max waiting time
           idle: 10000,
         },
+        // El pooler de Supabase a veces corta conexiones (57P01 al conectar,
+        // resets de socket). Sequelize reintenta la consulta con una conexión
+        // nueva en vez de propagar el error.
+        retry: {
+          max: 3,
+          backoffBase: 500,
+          match: [
+            /terminating connection due to administrator command/,
+            /Connection terminated unexpectedly/,
+            /ECONNRESET/,
+            /ECONNREFUSED/,
+            /ETIMEDOUT/,
+          ],
+        },
       }),
     }),
     RecommendationModule,

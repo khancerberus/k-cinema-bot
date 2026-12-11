@@ -7,7 +7,13 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/sequelize';
-import { Op, QueryTypes, type Transaction, type WhereOptions } from 'sequelize';
+import {
+  ConnectionError,
+  Op,
+  QueryTypes,
+  type Transaction,
+  type WhereOptions,
+} from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { CurrentMovie } from './current-movie.model';
 import { RatingSession } from './rating-session.model';
@@ -368,6 +374,13 @@ export class RatingSessionService
         await this.closeSession(channel, session, true);
       }
     } catch (error) {
+      // Un corte de conexión es pasajero: el próximo ciclo lo vuelve a intentar
+      if (error instanceof ConnectionError) {
+        this.logger.warn(
+          `No se pudieron cerrar votaciones vencidas (conexión a la base): ${error.message}`,
+        );
+        return;
+      }
       this.logger.error('Error cerrando votaciones vencidas', error as Error);
     }
   }
